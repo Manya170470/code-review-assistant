@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Run pytest
+        run: pytest --junitxml=reports/junit.xml
+      - name: Summarise test results
+        if: always()
+        run: python scripts/summarize_tests.py reports/junit.xml >> "$GITHUB_STEP_SUMMARY"
+      - name: Evaluate reviewer on 5 labelled PRs
+        run: python -m scripts.evaluate | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-report
+          path: reports/junit.xml
+
+  review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Generate PR diff (Python files only)
+        run: git diff "origin/${{ github.base_ref }}...HEAD" -- '*.py' > pr.diff
+      - name: Run agentic review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          FLAG=""; [ -n "$ANTHROPIC_API_KEY" ] && FLAG="--use-llm"
+          python -m scripts.review_pr pr.diff --output review.md $FLAG
+      - name: Post review as PR comment
+        continue-on-error: true        # fork PRs get a read-only token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file review.md
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t code-review-assistant .
+      - name: Run container and smoke-test it
+        run: |
+          docker run -d --name cra -p 8000:8000 code-review-assistant
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && break || sleep 1; done
+          curl -sf -X POST localhost:8000/review -H 'Content-Type: application/json' \
+            -d '{"code": "try:\n    pass\nexcept:\n    pass\n"}' | grep -q BARE_EXCEPT
+      - name: Container logs
+        if: always()
+        run: docker logs cra

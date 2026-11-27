@@ -1,0 +1,16 @@
+diff --git a/app/calc.py b/app/calc.py
+--- a/app/calc.py
++++ b/app/calc.py
+@@ -1,4 +1,10 @@
+ import math
++
++
++def collect(item, bucket=[]):
++    """Append item to bucket."""
++    bucket.append(item)
++    return bucket
++
++
++def compute(expr):
++    """Evaluate a user expression."""
++    return eval(expr)

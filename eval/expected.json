@@ -1,0 +1,7 @@
+{
+  "pr1_error_handling.diff":  ["BARE_EXCEPT", "PRINT_DEBUG"],
+  "pr2_calculator.diff":      ["MUTABLE_DEFAULT", "EVAL_EXEC"],
+  "pr3_deploy.diff":          ["HARDCODED_SECRET", "SHELL_TRUE"],
+  "pr4_clean_refactor.diff":  [],
+  "pr5_db_query.diff":        ["SQL_INJECTION", "EQ_NONE", "TODO_COMMENT"]
+}

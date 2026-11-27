@@ -1,0 +1,13 @@
+diff --git a/app/db.py b/app/db.py
+--- a/app/db.py
++++ b/app/db.py
+@@ -20,3 +20,9 @@ class Repo:
+     def __init__(self, conn):
+         self.conn = conn
++
++    def find(self, name):
++        """Find a user by name."""
++        # TODO: add pagination
++        if name == None:
++            return []
++        return self.conn.execute(f"SELECT * FROM users WHERE name = '{name}'").fetchall()

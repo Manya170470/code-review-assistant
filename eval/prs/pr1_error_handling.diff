@@ -1,0 +1,12 @@
+diff --git a/app/users.py b/app/users.py
+--- a/app/users.py
++++ b/app/users.py
+@@ -10,6 +10,12 @@ def load_user(user_id):
+     """Load a user record."""
+     path = f"data/{user_id}.json"
++    try:
++        with open(path) as fh:
++            return json.load(fh)
++    except:
++        print("failed to load", user_id)
++        return None

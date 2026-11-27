@@ -1,0 +1,11 @@
+diff --git a/deploy/run.py b/deploy/run.py
+--- a/deploy/run.py
++++ b/deploy/run.py
+@@ -3,3 +3,8 @@ import subprocess
+ 
++API_KEY = "sk-live-12345abcde"
++
++
++def deploy(branch):
++    """Deploy a branch."""
++    subprocess.run("git checkout " + branch, shell=True)
